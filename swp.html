@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SWP Calculator — Pension Planner</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="navbar">
+      <div class="brand">Pension Planner</div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="pension.html">Pension Calculator</a></li>
+        <li><a href="planner.html">Retirement Goal Planner</a></li>
+        <li><a href="sip.html">SIP Calculator</a></li>
+        <li><a href="swp.html" class="active">SWP Calculator</a></li>
+        <li><a href="swp%20sim.html">SWP Simulator</a></li>
+        <li><a href="inflation.html">Inflation Calculator</a></li>
+        <li><a href="about.html">About Pension Planning</a></li>
+      </ul>
+      <div class="actions">
+        <button id="mobileMenuBtn" class="mobile-menu" aria-label="Toggle menu">☰</button>
+        <button id="loginBtn" aria-label="Login">Login</button>
+        <button id="themeToggle" aria-label="Toggle theme">🌙 Dark</button>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <section id="swp" class="section">
+      <h2>SWP Calculator</h2>
+      <div class="grid">
+        <form id="swpForm" class="card form-card">
+          <label>Retirement Corpus (₹) <input type="number" id="swpCorpus" value="1000000"></label>
+          <label>Withdrawal per month (₹) <input type="number" id="swpWithdrawal" value="10000"></label>
+          <label>Expected return (%) <input type="number" id="swpReturn" value="6"></label>
+          <label>Duration (years) <input type="number" id="swpDuration" value="20"></label>
+          <div class="buttons">
+            <button type="button" id="calcSwp">Calculate</button>
+            <button type="button" id="resetSwp" class="alt">Reset</button>
+          </div>
+        </form>
+        <div class="card result-card" id="swpResults">
+          <h3>SWP Results</h3>
+          <div class="metrics">
+            <div><small>Corpus Remaining</small><div class="big" id="swpRemaining">₹0</div></div>
+            <div><small>Last Month Balance</small><div class="big" id="swpLast">₹0</div></div>
+            <div><small>Sustainable?</small><div class="big" id="swpStatus">—</div></div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="swpChart" height="220"></canvas>
+          </div>
+          <div class="result-actions">
+            <button id="exportSwp" class="alt">Export CSV</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div>© <span id="year"></span> Pension Planner — Built for India</div>
+    <div class="credits">Images: Unsplash — background and cards by <a href="https://unsplash.com/">Unsplash</a>. Photos by Naus, Taylor, Freestocks. Use under Unsplash license.</div>
+  </footer>
+  <!-- inline SWP calculator logic -->
+  <script>
+  const fmt = v => new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', maximumFractionDigits:0 }).format(v||0);
+  let swpChart;
+  function calculateSwp(){
+    const corpus = Number(document.getElementById('swpCorpus').value);
+    const withdrawal = Number(document.getElementById('swpWithdrawal').value);
+    const r = Number(document.getElementById('swpReturn').value)/100;
+    const years = Number(document.getElementById('swpDuration').value);
+    const months = years*12;
+    let bal = corpus; const labels=[], balances=[];
+    for(let m=1;m<=months;m++){
+      bal = bal*(1 + r/12) - withdrawal;
+      labels.push(m);
+      balances.push(Math.max(0,Math.round(bal)));
+    }
+    document.getElementById('swpRemaining').textContent = fmt(Math.max(0,Math.round(bal)));
+    document.getElementById('swpLast').textContent = fmt(bal>=0?Math.round(bal):0);
+    document.getElementById('swpStatus').textContent = bal>=0? 'Yes':'No';
+    const ctx = document.getElementById('swpChart').getContext('2d');
+    if(swpChart) swpChart.destroy();
+    swpChart = new Chart(ctx, { type:'line', data:{labels:labels,datasets:[{label:'Balance',data:balances,borderColor:'#0f6efd',fill:true,backgroundColor:'rgba(15,110,253,0.06)'}]}});
+    window._swpBalances = balances;
+  }
+
+  document.addEventListener('DOMContentLoaded', ()=>{
+    const calcS = document.getElementById('calcSwp');
+    if(calcS) calcS.addEventListener('click', calculateSwp);
+    const resetS = document.getElementById('resetSwp');
+    if(resetS) resetS.addEventListener('click', ()=>{
+      const form=document.getElementById('swpForm'); if(form) form.reset();
+      if(swpChart) swpChart.destroy();
+    });
+    const exportBtn = document.getElementById('exportSwp');
+    if(exportBtn){ exportBtn.addEventListener('click', ()=>{
+      const data = window._swpBalances || null; if(!data){ alert('Run SWP calculation first to generate data'); return }
+      let csv = 'Month,Balance\n'; data.forEach((row,idx)=> csv += `${idx+1},${row}\n`);
+      const blob = new Blob([csv], {type: 'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'swp-balances.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    }); }
+  });
+  </script>
+
+  <script src="script.js"></script>
+</body>
+</html>

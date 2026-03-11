@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Retirement Goal Planner — Pension Planner</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="navbar">
+      <div class="brand">Pension Planner</div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="pension.html">Pension Calculator</a></li>
+        <li><a href="planner.html" class="active">Retirement Goal Planner</a></li>
+        <li><a href="sip.html">SIP Calculator</a></li>
+        <li><a href="swp.html">SWP Calculator</a></li>
+        <li><a href="swp%20sim.html">SWP Simulator</a></li>
+        <li><a href="inflation.html">Inflation Calculator</a></li>
+        <li><a href="about.html">About Pension Planning</a></li>
+      </ul>
+      <div class="actions">
+        <button id="mobileMenuBtn" class="mobile-menu" aria-label="Toggle menu">☰</button>
+        <button id="loginBtn" aria-label="Login">Login</button>
+        <button id="themeToggle" aria-label="Toggle theme">🌙 Dark</button>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <section id="planner" class="section">
+      <h2>Retirement Goal Planner</h2>
+      <div class="planner-grid">
+        <div class="card">
+          <img class="card-image" src="https://images.unsplash.com/photo-1554224154-22dec7ec8818?auto=format&fit=crop&w=1200&q=80" alt="planner on desk">
+          <h3>Step-by-step</h3>
+          <ol>
+            <li>Estimate your retirement expenses (inflation adjusted).</li>
+            <li>Compute required corpus using expected post-retirement return.</li>
+            <li>Work backwards to find monthly investments.</li>
+            <li>Review and rebalance periodically.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <img class="card-image" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1200&q=80" alt="retired couple">
+          <h3>Rule of 4%</h3>
+          <p>As a conservative rule, multiply your annual expenses by 25 to get a starting corpus estimate (Rule of 4%).</p>
+        </div>
+        <div class="card">
+          <img class="card-image" src="https://images.unsplash.com/photo-1542223616-8fb5a5c43b4a?auto=format&fit=crop&w=1200&q=80" alt="financial charts">
+          <h3>Suggested Monthly Investment</h3>
+          <p>Calculate: Enter required corpus and years to retirement to get SIP suggestion.</p>
+          <label>Target Corpus (₹) <input type="number" id="goalCorpus" value="10000000"></label>
+          <label>Years to Retirement <input type="number" id="goalYears" value="20"></label>
+          <label>Expected Return (%) <input type="number" id="goalReturn" value="10"></label>
+          <div class="buttons">
+            <button id="calcGoal">Suggest SIP</button>
+          </div>
+          <div class="metric small">Suggested SIP: <span id="suggestedSip">₹0</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div>© <span id="year"></span> Pension Planner — Built for India</div>
+    <div class="credits">Images: Unsplash — background and cards by <a href="https://unsplash.com/">Unsplash</a>. Photos by Naus, Taylor, Freestocks. Use under Unsplash license.</div>
+  </footer>
+  <!-- inline planner logic -->
+  <script>
+  const fmt = v => new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', maximumFractionDigits:0 }).format(v||0);
+  function solveMonthlyPayment(target, r, m){
+    const rm = r/12;
+    if(rm===0) return target / m;
+    return target * rm / (Math.pow(1+rm,m) - 1);
+  }
+  function suggestSIP(){
+    const target = Number(document.getElementById('goalCorpus').value);
+    const years = Number(document.getElementById('goalYears').value);
+    const r = Number(document.getElementById('goalReturn').value)/100;
+    const months = years*12;
+    const sip = Math.ceil(solveMonthlyPayment(target, r, months));
+    document.getElementById('suggestedSip').textContent = fmt(sip);
+  }
+
+  document.addEventListener('DOMContentLoaded', ()=>{
+    const calcG = document.getElementById('calcGoal');
+    if(calcG) calcG.addEventListener('click', suggestSIP);
+  });
+  </script>
+
+  <script src="script.js"></script>
+</body>
+</html>

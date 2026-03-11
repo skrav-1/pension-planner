@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SIP Calculator — Pension Planner</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="navbar">
+      <div class="brand">Pension Planner</div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="pension.html">Pension Calculator</a></li>
+        <li><a href="planner.html">Retirement Goal Planner</a></li>
+        <li><a href="sip.html" class="active">SIP Calculator</a></li>
+        <li><a href="swp.html">SWP Calculator</a></li>
+        <li><a href="swp%20sim.html">SWP Simulator</a></li>
+        <li><a href="inflation.html">Inflation Calculator</a></li>
+        <li><a href="about.html">About Pension Planning</a></li>
+      </ul>
+      <div class="actions">
+        <button id="mobileMenuBtn" class="mobile-menu" aria-label="Toggle menu">☰</button>
+        <button id="loginBtn" aria-label="Login">Login</button>
+        <button id="themeToggle" aria-label="Toggle theme">🌙 Dark</button>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <section id="sip" class="section">
+      <h2>SIP (Systematic Investment Plan) Calculator</h2>
+      <div class="grid">
+        <form id="sipForm" class="card form-card">
+          <div class="row">
+            <label>Initial Investment (₹) <input type="number" id="sipInitial" min="0" value="100000"></label>
+            <label>Monthly SIP (₹) <input type="number" id="sipMonthly" min="0" value="10000"></label>
+          </div>
+          <div class="row">
+            <label>Expected Annual Return (%) <input type="number" id="sipReturn" value="12" step="0.1"><span class="info" data-tip="Expected annual return on your SIP investment.">ℹ</span></label>
+            <label>Investment Period (years) <input type="number" id="sipYears" min="1" max="50" value="20"></label>
+          </div>
+          <div class="row">
+            <label>Annual SIP Step-up (%) <input type="number" id="sipStepUp" value="0" step="0.1"><span class="info" data-tip="Percentage increase in monthly SIP amount each year.">ℹ</span></label>
+          </div>
+          <div class="buttons">
+            <button type="button" id="calcSip">Calculate</button>
+            <button type="button" id="resetSip" class="alt">Reset</button>
+          </div>
+        </form>
+
+        <div class="card result-card" id="sipResults">
+          <h3>SIP Results</h3>
+          <div id="sipInputsSummary" class="inputs-summary"></div>
+          <div class="metrics">
+            <div><small>Total Invested</small><div class="big" id="sipTotalInvested">₹0</div></div>
+            <div><small>Total Gain</small><div class="big" id="sipTotalGain">₹0</div></div>
+            <div><small>Final Amount</small><div class="big" id="sipFinalAmount">₹0</div></div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="sipChart" height="160"></canvas>
+          </div>
+          <div class="chart-row">
+            <div id="sipTables"></div>
+          </div>
+          <div class="result-actions">
+            <button id="saveSip">Save</button>
+            <button id="copySip" class="alt">Copy Results</button>
+            <button id="downloadSip" class="alt">Download PDF</button>
+          </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div>© <span id="year"></span> Pension Planner — Built for India</div>
+    <div class="credits">Images: Unsplash — background and cards by <a href="https://unsplash.com/">Unsplash</a>. Photos by Naus, Taylor, Freestocks. Use under Unsplash license.</div>
+  </footer>
+
+  <!-- inline SIP calculator logic -->
+  <script>
+  const fmt = v => new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', maximumFractionDigits:0 }).format(v||0);
+  
+  let sipChart;
+  
+  function initSipCharts(){
+    const ctx1 = document.getElementById('sipChart').getContext('2d');
+    sipChart = new Chart(ctx1, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [{
+          label: 'Portfolio Value',
+          data: [],
+          borderColor: '#0f6efd',
+          fill: true,
+          backgroundColor: 'rgba(15,110,253,0.08)'
+        }]
+      },
+      options: { responsive: true }
+    });
+  }
+
+  function calculateSip(){
+    try {
+      const initial = Number(document.getElementById('sipInitial').value);
+      let monthly = Number(document.getElementById('sipMonthly').value);
+      const stepUp = Number(document.getElementById('sipStepUp').value) / 100;
+      const rAnnual = Number(document.getElementById('sipReturn').value) / 100;
+      const years = Number(document.getElementById('sipYears').value);
+      
+      const rMonthly = rAnnual / 12;
+      const months = years * 12;
+      
+      // simulate month-by-month to account for step-up
+      let balance = initial;
+      let totalPaid = 0;
+      let currentMonthly = monthly;
+      const labels = [];
+      const balances = [];
+      const monthRows = [];
+      for(let m = 1; m <= months; m++){
+        // calculate interest earned this month (on starting balance)
+        const interestEarned = balance * rMonthly;
+        balance = balance * (1 + rMonthly) + currentMonthly;
+        totalPaid += currentMonthly;
+        monthRows.push({
+          month: m,
+          contribution: currentMonthly,
+          interest: interestEarned,
+          totalInvested: totalPaid,
+          balance: balance
+        });
+        if(stepUp && m % 12 === 0){
+          currentMonthly *= (1 + stepUp);
+        }
+        if(m % 12 === 0 || m === months){
+          labels.push(Math.ceil(m / 12));
+          balances.push(Math.round(balance));
+        }
+      }
+      const finalAmount = balance;
+      const totalInvested = initial + totalPaid;
+      const totalGain = Math.max(0, finalAmount - totalInvested);
+      
+      // Update input summary and results
+      const summaryEl = document.getElementById('sipInputsSummary');
+      if(summaryEl){
+        summaryEl.innerHTML = `
+          <strong>Inputs:</strong><br />
+          Initial ₹${initial.toLocaleString('en-IN')} &nbsp;|&nbsp;
+          Monthly ₹${monthly.toLocaleString('en-IN')} &nbsp;|&nbsp;
+          Step-up ${ (stepUp*100).toFixed(1) }% &nbsp;|&nbsp;
+          Return ${(rAnnual*100).toFixed(1)}% &nbsp;|&nbsp;
+          Period ${years} yrs
+        `;
+      }
+      document.getElementById('sipTotalInvested').textContent = fmt(Math.round(totalInvested));
+      document.getElementById('sipTotalGain').textContent = fmt(Math.round(totalGain));
+      document.getElementById('sipFinalAmount').textContent = fmt(Math.round(finalAmount));
+      
+      // Chart: year-by-year growth
+      if(sipChart){
+        sipChart.data.labels = labels;
+        sipChart.data.datasets[0].data = balances;
+        sipChart.update();
+      }
+
+      // Render data tables
+      renderSipTables(monthRows);
+      
+      // Save to localStorage
+      localStorage.setItem('sip_last_input', JSON.stringify({
+        initial, monthly, stepUp, rAnnual, years
+      }));
+      // also store summary for reload on page load
+      if(summaryEl){
+        localStorage.setItem('sip_last_summary', summaryEl.innerHTML);
+      }
+      localStorage.setItem('sip_last_result', JSON.stringify({
+        totalInvested: Math.round(totalInvested),
+        totalGain: Math.round(totalGain),
+        finalAmount: Math.round(finalAmount)
+      }));
+    } catch(err){
+      console.error(err);
+      alert('Something went wrong while calculating.');
+    }
+  }
+
+  // build tables showing month-wise and annual breakdowns
+  function renderSipTables(monthRows){
+    const container = document.getElementById('sipTables');
+    if(!container) return;
+    let html = '<h4>Monthly Breakdown</h4>' +
+               '<table class="result-table"><tr><th>Month</th><th>Year</th><th>Contribution</th><th>Interest</th><th>Total Invested</th><th>Corpus</th></tr>';
+    monthRows.forEach(r => {
+      const yr = Math.ceil(r.month/12);
+      html += `<tr><td>${r.month}</td><td>${yr}</td><td>${fmt(Math.round(r.contribution))}</td><td>${fmt(Math.round(r.interest))}</td><td>${fmt(Math.round(r.totalInvested))}</td><td>${fmt(Math.round(r.balance))}</td></tr>`;
+    });
+    html += '</table>';
+    html += '<h4>Yearly Summary</h4>' +
+            '<table class="result-table"><tr><th>Year</th><th>Total Invested</th><th>Corpus Value</th></tr>';
+    monthRows.forEach(r => {
+      if(r.month % 12 === 0){
+        const yr = r.month / 12;
+        html += `<tr><td>${yr}</td><td>${fmt(Math.round(r.totalInvested))}</td><td>${fmt(Math.round(r.balance))}</td></tr>`;
+      }
+    });
+    html += '</table>';
+    container.innerHTML = html;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initSipCharts();
+    
+    // Load previous inputs
+    const last = localStorage.getItem('sip_last_input');
+    if(last){
+      try {
+        const obj = JSON.parse(last);
+        document.getElementById('sipInitial').value = obj.initial;
+        document.getElementById('sipMonthly').value = obj.monthly;
+        document.getElementById('sipStepUp').value = obj.stepUp * 100;
+        document.getElementById('sipReturn').value = obj.rAnnual * 100;
+        document.getElementById('sipYears').value = obj.years;
+      } catch(e){}
+      const summ = localStorage.getItem('sip_last_summary');
+      if(summ){
+        const summaryEl = document.getElementById('sipInputsSummary');
+        if(summaryEl) summaryEl.innerHTML = summ;
+      }
+    }
+    
+    const calcBtn = document.getElementById('calcSip');
+    if(calcBtn) calcBtn.addEventListener('click', calculateSip);
+
+    const resetBtn = document.getElementById('resetSip');
+    if(resetBtn) resetBtn.addEventListener('click', () => {
+      const form = document.getElementById('sipForm');
+      if(form) form.reset();
+      localStorage.removeItem('sip_last_input');
+      localStorage.removeItem('sip_last_summary');
+      document.getElementById('sipTables').innerHTML = '';
+      const summaryEl = document.getElementById('sipInputsSummary');
+      if(summaryEl) summaryEl.innerHTML = '';
+    });
+    
+    const copyBtn = document.getElementById('copySip');
+    if(copyBtn) copyBtn.addEventListener('click', () => {
+      const result = localStorage.getItem('sip_last_result');
+      if(!result){ alert('Please calculate first'); return; }
+      const res = JSON.parse(result);
+      const txt = `Total Invested: ${fmt(res.totalInvested)}\nTotal Gain: ${fmt(res.totalGain)}\nFinal Amount: ${fmt(res.finalAmount)}`;
+      navigator.clipboard.writeText(txt).then(() => {
+        alert('Results copied to clipboard');
+      }).catch(() => {
+        alert('Copy failed');
+      });
+    });
+    
+    const downloadBtn = document.getElementById('downloadSip');
+    if(downloadBtn) downloadBtn.addEventListener('click', () => {
+      const el = document.getElementById('sipResults');
+      if(el) html2pdf().set({ margin: 10, filename: 'sip-results.pdf' }).from(el).save();
+    });
+  });
+  </script>
+
+  <script src="script.js"></script>
+</body>
+</html>

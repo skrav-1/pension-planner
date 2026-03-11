@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive 3-Bucket Retirement Strategy Simulator</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --purple: #9333ea;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-600: #4b5563;
+            --gray-900: #111827;
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1);
+            --radius: 16px;
+            --input-bg: #ffffff;
+            --input-border: #cbd5e1;
+            --input-focus-border: #3b82f6;
+        }
+
+        body { font-family: 'Inter', Arial, sans-serif; margin: 0; padding: 0; background: linear-gradient(to bottom, #f8fafc, #e2e8f0); color: var(--gray-900); line-height: 1.6; }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+
+        h1 { text-align: center; font-size: 2.8rem; font-weight: 700; margin: 40px 0 10px; opacity: 0; animation: fadeInDown 0.8s ease forwards; }
+
+        .subtitle { text-align: center; color: var(--gray-600); font-size: 1.2rem; margin-bottom: 50px; opacity: 0; animation: fadeIn 1s ease 0.4s forwards; }
+
+        /* Improved Input Area */
+        .input-card {
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            padding: 40px;
+            margin-bottom: 60px;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeInUp 0.8s ease forwards;
+        }
+
+        .input-card-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 32px;
+            color: var(--gray-900);
+        }
+
+        .inputs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 28px;
+        }
+
+        .input-group {
+            position: relative;
+        }
+
+        .input-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--gray-900);
+            font-size: 1rem;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 16px 18px;
+            font-size: 1.1rem;
+            border: 2px solid var(--input-border);
+            border-radius: 12px;
+            background: var(--input-bg);
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--input-focus-border);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .input-group input:hover:not(:focus) {
+            border-color: #94a3b8;
+        }
+
+        .run-button {
+            grid-column: 1 / -1;
+            padding: 18px 40px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 1.3rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            margin: 40px auto 0;
+            display: block;
+            box-shadow: 0 8px 25px rgba(37,99,235,0.25);
+        }
+
+        .run-button:hover {
+            background: var(--primary-dark);
+            transform: translateY(-4px);
+            box-shadow: 0 15px 35px rgba(37,99,235,0.35);
+        }
+
+        @media (max-width: 768px) {
+            .inputs-grid { grid-template-columns: 1fr; }
+        }
+
+        .results { display: none; }
+
+        .dashboard-section {
+            margin-bottom: 50px;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeInUp 1s ease forwards;
+        }
+
+        .dashboard-section:nth-child(1) { animation-delay: 0.2s; }
+        .dashboard-section:nth-child(2) { animation-delay: 0.4s; }
+        .dashboard-section:nth-child(3) { animation-delay: 0.6s; }
+
+        .section-title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-align: center;
+            color: var(--gray-900);
+        }
+
+        .allocation-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .allocation-card {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-radius: var(--radius);
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--shadow-lg);
+            transition: all 0.4s ease;
+        }
+
+        .allocation-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.12);
+        }
+
+        .bucket-name {
+            font-size: 1rem;
+            color: var(--gray-600);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .bucket-percentage {
+            font-size: 2rem;
+            font-weight: 800;
+            margin: 6px 0;
+        }
+
+        .bucket-amount {
+            font-size: 1.1rem;
+            color: var(--gray-600);
+            font-weight: 500;
+        }
+
+        .bucket1 .bucket-percentage { color: var(--success); }
+        .bucket2 .bucket-percentage { color: var(--warning); }
+        .bucket3 .bucket-percentage { color: var(--danger); }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            text-align: center;
+            transition: all 0.4s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.12);
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 6px;
+        }
+
+        .stat-label {
+            color: var(--gray-600);
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin: 40px 0;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+        }
+
+        th { background: var(--primary); color: white; padding: 18px; text-align: center; font-weight: 600; font-size: 1.05rem; }
+
+        td { padding: 16px 18px; text-align: right; border-bottom: 1px solid var(--gray-200); }
+
+        tr:nth-child(even) { background-color: var(--gray-100); }
+
+        tr:hover { background-color: #dbeafe; }
+
+        td.bucket3-decline {
+            background-color: #fef2f2;
+            color: #dc2626;
+            font-weight: bold;
+        }
+
+        .notes { text-align: left !important; font-style: italic; color: var(--gray-600); }
+
+        .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 60px; }
+
+        .chart-container {
+            background: white;
+            border-radius: var(--radius);
+            padding: 32px;
+            box-shadow: var(--shadow-lg);
+            opacity: 0;
+            transform: translateY(40px);
+            animation: fadeInUp 1s ease forwards;
+        }
+
+        .chart-container:nth-child(1) { animation-delay: 0.8s; }
+        .chart-container:nth-child(2) { animation-delay: 1s; }
+
+        .chart-title { text-align: center; font-size: 1.5rem; font-weight: 700; margin-bottom: 28px; color: var(--gray-900); }
+
+        @media (max-width: 1024px) { .charts { grid-template-columns: 1fr; } }
+
+        .toggle-btn {
+            background: var(--gray-300);
+            color: var(--gray-900);
+            padding: 12px 28px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            margin: 30px auto;
+            display: block;
+            transition: all 0.3s ease;
+            font-size: 1.1rem;
+        }
+
+        .toggle-btn:hover { background: var(--primary); color: white; transform: scale(1.05); }
+
+        .toggle-btn.active { background: var(--primary); color: white; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-40px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="navbar">
+      <div class="brand">Pension Planner</div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="pension.html">Pension Calculator</a></li>
+        <li><a href="planner.html">Retirement Goal Planner</a></li>
+        <li><a href="swp.html">SWP Calculator</a></li>
+        <li><a href="swp%20sim.html" class="active">SWP Simulator</a></li>
+        <li><a href="inflation.html">Inflation Calculator</a></li>
+        <li><a href="about.html">About Pension Planning</a></li>
+      </ul>
+      <div class="actions">
+        <button id="mobileMenuBtn" class="mobile-menu" aria-label="Toggle menu">☰</button>
+        <button id="loginBtn" aria-label="Login">Login</button>
+        <button id="themeToggle" aria-label="Toggle theme">🌙 Dark</button>
+      </div>
+    </nav>
+  </header>
+    <div class="container">
+        <h1>3-Bucket Retirement Strategy Simulator</h1>
+        <p class="subtitle">Plan your retirement with safe, balanced, and growth buckets disrtibute total fund in 3 bucket, every third year transfer 20% from bucket 3 to 2 and 2 to 1 </p>
+
+        <div class="input-card">
+            <h2 class="input-card-title">Simulation Parameters</h2>
+            <div class="inputs-grid">
+                <div class="input-group"><label>Initial Investment Amount (₹ in lakhs)</label><input type="number" id="initial" value="300" min="1"></div>
+                <div class="input-group"><label>Bucket 1 Allocation (%)</label><input type="number" id="alloc1" value="20" min="0" max="100"></div>
+                <div class="input-group"><label>Bucket 1 Annual Growth (%)</label><input type="number" id="growth1" value="6" step="0.1"></div>
+                <div class="input-group"><label>Bucket 2 Allocation (%)</label><input type="number" id="alloc2" value="30" min="0" max="100"></div>
+                <div class="input-group"><label>Bucket 2 Annual Growth (%)</label><input type="number" id="growth2" value="12" step="0.1"></div>
+                <div class="input-group"><label>Bucket 3 Allocation (%)</label><input type="number" id="alloc3" value="50" min="0" max="100"></div>
+                <div class="input-group"><label>Bucket 3 Annual Growth (%)</label><input type="number" id="growth3" value="14" step="0.1"></div>
+                <div class="input-group"><label>Initial Monthly Withdrawal (₹ in lakhs)</label><input type="number" id="monthly" value="1" step="0.1"></div>
+                <div class="input-group"><label>Annual Withdrawal Increase (%)</label><input type="number" id="inc" value="6" step="0.1"></div>
+                <div class="input-group"><label>Number of Years to Simulate</label><input type="number" id="years" value="30" min="1" max="50"></div>
+            </div>
+            <button class="run-button" onclick="simulate()">Run Simulation</button>
+        </div>
+
+        <div class="results" id="results">
+            <div class="card">
+                <div class="dashboard-section">
+                    <h2 class="section-title">Initial Asset Allocation</h2>
+                    <div class="allocation-grid" id="initialAllocation"></div>
+                </div>
+
+                <div class="dashboard-section">
+                    <h2 class="section-title">Final Asset Allocation</h2>
+                    <div class="allocation-grid" id="finalAllocation"></div>
+                </div>
+
+                <div class="dashboard-section">
+                    <h2 class="section-title">Key Statistics</h2>
+                    <div class="stats-grid" id="keyStats"></div>
+                </div>
+
+                <div style="text-align:center;">
+                    <button id="viewToggle" class="toggle-btn active" onclick="toggleView()">View Monthly Breakdown</button>
+                </div>
+
+                <table id="yearlyTable"></table>
+                <table id="monthlyTable" style="display:none;"></table>
+            </div>
+
+            <div class="charts">
+                <div class="chart-container">
+                    <div class="chart-title">Portfolio & Withdrawals Over Time</div>
+                    <canvas id="lineChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Final Bucket Allocation</div>
+                    <canvas id="pieChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function formatLakhs(value) {
+            return '₹ ' + value.toFixed(1) + 'L';
+        }
+
+        function toggleView() {
+            const btn = document.getElementById('viewToggle');
+            const yearly = document.getElementById('yearlyTable');
+            const monthly = document.getElementById('monthlyTable');
+
+            if (yearly.style.display === 'none') {
+                yearly.style.display = 'table';
+                monthly.style.display = 'none';
+                btn.textContent = 'View Monthly Breakdown';
+                btn.classList.add('active');
+            } else {
+                yearly.style.display = 'none';
+                monthly.style.display = 'table';
+                btn.textContent = 'View Yearly Breakdown';
+                btn.classList.remove('active');
+            }
+        }
+
+        function simulate() {
+            const initialLakhs = parseFloat(document.getElementById('initial').value) || 300;
+            const initial = initialLakhs * 100000;
+
+            const alloc1Pct = parseFloat(document.getElementById('alloc1').value) || 20;
+            const alloc2Pct = parseFloat(document.getElementById('alloc2').value) || 30;
+            const alloc3Pct = parseFloat(document.getElementById('alloc3').value) || 50;
+
+            const alloc1 = alloc1Pct / 100;
+            const alloc2 = alloc2Pct / 100;
+            const alloc3 = alloc3Pct / 100;
+
+            if (Math.abs(alloc1 + alloc2 + alloc3 - 1) > 0.001) {
+                alert('Bucket allocations must add up to exactly 100%');
+                return;
+            }
+
+            const growth1 = parseFloat(document.getElementById('growth1').value) / 100 || 0.06;
+            const growth2 = parseFloat(document.getElementById('growth2').value) / 100 || 0.12;
+            const growth3 = parseFloat(document.getElementById('growth3').value) / 100 || 0.14;
+
+            let monthlyWithdrawal = (parseFloat(document.getElementById('monthly').value) || 1) * 100000;
+            const withdrawalInc = parseFloat(document.getElementById('inc').value) / 100 || 0.06;
+            const years = parseInt(document.getElementById('years').value) || 30;
+
+            let b1 = initial * alloc1;
+            let b2 = initial * alloc2;
+            let b3 = initial * alloc3;
+
+            let totalWithdrawn = 0;
+
+            const yearlyTable = document.getElementById('yearlyTable');
+            yearlyTable.innerHTML = `<thead><tr><th>Year</th><th>Annual Withdrawal</th><th>Cumulative Drawn</th><th>Bucket 1</th><th>Bucket 2</th><th>Bucket 3</th><th>Total Portfolio</th><th>Notes</th></tr></thead><tbody></tbody>`;
+            const yearlyTbody = yearlyTable.querySelector('tbody');
+
+            const monthlyTable = document.getElementById('monthlyTable');
+            monthlyTable.innerHTML = `<thead><tr><th>Month</th><th>Year</th><th>Monthly Withdrawal</th><th>Cumulative Drawn</th><th>Bucket 1</th><th>Bucket 2</th><th>Bucket 3</th><th>Total Portfolio</th></tr></thead><tbody></tbody>`;
+            const monthlyTbody = monthlyTable.querySelector('tbody');
+
+            const yearLabels = [];
+            const b1Data = [], b2Data = [], b3Data = [], totalData = [], withdrawnData = [];
+
+            let finalB1 = 0, finalB2 = 0, finalB3 = 0, finalTotal = 0;
+
+            let monthCount = 0;
+
+            let prevB3Monthly = b3;
+            let prevB3Yearly = b3;
+
+            const initB1Lakhs = (initial * alloc1 / 100000).toFixed(1);
+            const initB2Lakhs = (initial * alloc2 / 100000).toFixed(1);
+            const initB3Lakhs = (initial * alloc3 / 100000).toFixed(1);
+
+            for (let year = 1; year <= years; year++) {
+                let annualWithdrawalThisYear = 0;
+
+                for (let month = 1; month <= 12; month++) {
+                    monthCount++;
+                    totalWithdrawn += monthlyWithdrawal;
+                    annualWithdrawalThisYear += monthlyWithdrawal;
+
+                    b1 = Math.max(b1 - monthlyWithdrawal, 0);
+
+                    const mGrowth1 = Math.pow(1 + growth1, 1/12) - 1;
+                    const mGrowth2 = Math.pow(1 + growth2, 1/12) - 1;
+                    const mGrowth3 = Math.pow(1 + growth3, 1/12) - 1;
+
+                    b1 *= (1 + mGrowth1);
+                    b2 *= (1 + mGrowth2);
+                    b3 *= (1 + mGrowth3);
+
+                    const total = b1 + b2 + b3;
+
+                    const mRow = document.createElement('tr');
+                    const b3Cell = document.createElement('td');
+                    b3Cell.innerHTML = formatLakhs(b3 / 100000);
+                    if (b3 < prevB3Monthly) b3Cell.classList.add('bucket3-decline');
+
+                    mRow.innerHTML = `<td>${monthCount}</td><td>${year}</td><td>${formatLakhs(monthlyWithdrawal / 100000)}</td><td>${formatLakhs(totalWithdrawn / 100000)}</td><td>${formatLakhs(b1 / 100000)}</td><td>${formatLakhs(b2 / 100000)}</td>`;
+                    mRow.appendChild(b3Cell);
+                    mRow.insertAdjacentHTML('beforeend', `<td>${formatLakhs(total / 100000)}</td>`);
+                    monthlyTbody.appendChild(mRow);
+
+                    prevB3Monthly = b3;
+
+                    if (month === 12) {
+                        yearLabels.push(`Year ${year}`);
+                        b1Data.push(Math.round(b1 / 100000 * 10) / 10);
+                        b2Data.push(Math.round(b2 / 100000 * 10) / 10);
+                        b3Data.push(Math.round(b3 / 100000 * 10) / 10);
+                        totalData.push(Math.round(total / 100000 * 10) / 10);
+                        withdrawnData.push(Math.round(totalWithdrawn / 100000 * 10) / 10);
+                    }
+                }
+
+                if (year % 3 === 0) {
+                    const trans32 = 0.2 * b3;
+                    b3 -= trans32;
+                    b2 += trans32;
+                    const trans21 = 0.2 * b2;
+                    b2 -= trans21;
+                    b1 += trans21;
+                }
+
+                const totalAfter = b1 + b2 + b3;
+                if (year === years) {
+                    finalB1 = b1 / 100000;
+                    finalB2 = b2 / 100000;
+                    finalB3 = b3 / 100000;
+                    finalTotal = totalAfter / 100000;
+                }
+
+                const yRow = document.createElement('tr');
+                const b3CellYearly = document.createElement('td');
+                b3CellYearly.innerHTML = formatLakhs(b3 / 100000);
+                if (b3 < prevB3Yearly) b3CellYearly.classList.add('bucket3-decline');
+
+                yRow.innerHTML = `<td>${year}</td><td>${formatLakhs(annualWithdrawalThisYear / 100000)}</td><td>${formatLakhs(totalWithdrawn / 100000)}</td><td>${formatLakhs(b1 / 100000)}</td><td>${formatLakhs(b2 / 100000)}</td>`;
+                yRow.appendChild(b3CellYearly);
+                yRow.insertAdjacentHTML('beforeend', `<td>${formatLakhs(totalAfter / 100000)}</td><td class="notes">${year % 3 === 0 ? 'Transfers applied' : ''}</td>`);
+                yearlyTbody.appendChild(yRow);
+
+                prevB3Yearly = b3;
+
+                monthlyWithdrawal *= (1 + withdrawalInc);
+            }
+
+            const initialCr = initialLakhs / 100;
+            const finalCr = finalTotal / 100;
+            const totalDrawnCr = totalWithdrawn / 10000000;
+            const totalGrowthPct = ((finalCr / initialCr - 1) * 100);
+            const cagr = years > 0 ? (Math.pow(finalCr / initialCr, 1/years) - 1) * 100 : 0;
+
+            const finalTotalAmount = finalB1 + finalB2 + finalB3;
+            const finalAlloc1Pct = finalTotalAmount > 0 ? (finalB1 / finalTotalAmount * 100).toFixed(1) : '0.0';
+            const finalAlloc2Pct = finalTotalAmount > 0 ? (finalB2 / finalTotalAmount * 100).toFixed(1) : '0.0';
+            const finalAlloc3Pct = finalTotalAmount > 0 ? (finalB3 / finalTotalAmount * 100).toFixed(1) : '0.0';
+
+            document.getElementById('initialAllocation').innerHTML = `
+                <div class="allocation-card bucket1">
+                    <div class="bucket-name">Bucket 1 (Safe)</div>
+                    <div class="bucket-percentage">${alloc1Pct}%</div>
+                    <div class="bucket-amount">${formatLakhs(parseFloat(initB1Lakhs))}</div>
+                </div>
+                <div class="allocation-card bucket2">
+                    <div class="bucket-name">Bucket 2 (Balanced)</div>
+                    <div class="bucket-percentage">${alloc2Pct}%</div>
+                    <div class="bucket-amount">${formatLakhs(parseFloat(initB2Lakhs))}</div>
+                </div>
+                <div class="allocation-card bucket3">
+                    <div class="bucket-name">Bucket 3 (Growth)</div>
+                    <div class="bucket-percentage">${alloc3Pct}%</div>
+                    <div class="bucket-amount">${formatLakhs(parseFloat(initB3Lakhs))}</div>
+                </div>
+            `;
+
+            document.getElementById('finalAllocation').innerHTML = `
+                <div class="allocation-card bucket1">
+                    <div class="bucket-name">Bucket 1 (Safe)</div>
+                    <div class="bucket-percentage">${finalAlloc1Pct}%</div>
+                    <div class="bucket-amount">${formatLakhs(finalB1)}</div>
+                </div>
+                <div class="allocation-card bucket2">
+                    <div class="bucket-name">Bucket 2 (Balanced)</div>
+                    <div class="bucket-percentage">${finalAlloc2Pct}%</div>
+                    <div class="bucket-amount">${formatLakhs(finalB2)}</div>
+                </div>
+                <div class="allocation-card bucket3">
+                    <div class="bucket-name">Bucket 3 (Growth)</div>
+                    <div class="bucket-percentage">${finalAlloc3Pct}%</div>
+                    <div class="bucket-amount">${formatLakhs(finalB3)}</div>
+                </div>
+            `;
+
+            document.getElementById('keyStats').innerHTML = `
+                <div class="stat-card"><div class="stat-value">₹${initialCr.toFixed(1)} Cr</div><div class="stat-label">Initial Corpus</div></div>
+                <div class="stat-card"><div class="stat-value">₹${finalCr.toFixed(1)} Cr</div><div class="stat-label">Final Corpus</div></div>
+                <div class="stat-card"><div class="stat-value">₹${totalDrawnCr.toFixed(1)} Cr</div><div class="stat-label">Total Amount Drawn<br>over ${years} years</div></div>
+                <div class="stat-card"><div class="stat-value">${totalGrowthPct.toFixed(1)}%</div><div class="stat-label">Total Portfolio Growth</div></div>
+                <div class="stat-card"><div class="stat-value">${cagr > 0 ? '+' : ''}${cagr.toFixed(1)}%</div><div class="stat-label">Compound Annual Growth Rate</div></div>
+            `;
+
+            document.getElementById('results').style.display = 'block';
+
+            if (window.lineChartInstance) window.lineChartInstance.destroy();
+            if (window.pieChartInstance) window.pieChartInstance.destroy();
+
+            const lineCtx = document.getElementById('lineChart').getContext('2d');
+            window.lineChartInstance = new Chart(lineCtx, {
+                type: 'line',
+                data: {
+                    labels: yearLabels,
+                    datasets: [
+                        { label: 'Bucket 1 (Safe)', data: b1Data, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', tension: 0.3, fill: true },
+                        { label: 'Bucket 2 (Balanced)', data: b2Data, borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.1)', tension: 0.3, fill: true },
+                        { label: 'Bucket 3 (Growth)', data: b3Data, borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.1)', tension: 0.3, fill: true },
+                        { label: 'Total Portfolio', data: totalData, borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.05)', borderWidth: 4, tension: 0.3, fill: false },
+                        { label: 'Cumulative Drawn', data: withdrawnData, borderColor: '#9333ea', backgroundColor: 'rgba(147,51,234,0.1)', borderWidth: 3, tension: 0.3, borderDash: [6,4], fill: false }
+                    ]
+                },
+                options: {
+                    animation: { duration: 2000, easing: 'easeOutQuart' },
+                    responsive: true,
+                    plugins: { legend: { position: 'top' }, tooltip: { callbacks: { label: ctx => ` ₹${ctx.parsed.y} Lakhs` } } },
+                    scales: { y: { beginAtZero: true, ticks: { callback: v => '₹' + v + 'L' } } }
+                }
+            });
+
+            const pieCtx = document.getElementById('pieChart').getContext('2d');
+            window.pieChartInstance = new Chart(pieCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Bucket 1 (Safe)', 'Bucket 2 (Balanced)', 'Bucket 3 (Growth)'],
+                    datasets: [{ data: [finalB1, finalB2, finalB3], backgroundColor: ['#10b981', '#f59e0b', '#ef4444'], borderColor: '#fff', borderWidth: 4 }]
+                },
+                options: {
+                    animation: { animateRotate: true, animateScale: true, duration: 2000, easing: 'easeOutBounce' },
+                    cutout: '65%',
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: { callbacks: { label: ctx => { const v = ctx.parsed; const tot = ctx.dataset.data.reduce((a,b)=>a+b,0); const pct = ((v/tot)*100).toFixed(1); return ` ₹${v.toFixed(1)}L (${pct}%)`; } } }
+                    }
+                },
+                plugins: [{
+                    id: 'centerText',
+                    afterDraw(chart) {
+                        const ctx = chart.ctx;
+                        const width = chart.width, height = chart.height;
+                        ctx.save();
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        const centerX = width / 2;
+                        const centerY = height / 2;
+                        ctx.font = 'bold 28px Inter';
+                        ctx.fillStyle = '#111827';
+                        ctx.fillText(`₹${finalTotal.toFixed(1)}L`, centerX, centerY - 10);
+                        ctx.font = '14px Inter';
+                        ctx.fillStyle = '#4b5563';
+                        ctx.fillText('Final Portfolio', centerX, centerY + 15);
+                        ctx.restore();
+                    }
+                }, {
+                    id: 'segmentLabels',
+                    afterDraw(chart) {
+                        const ctx = chart.ctx;
+                        const dataset = chart.data.datasets[0];
+                        chart.getDatasetMeta(0).data.forEach((arc, i) => {
+                            const value = dataset.data[i];
+                            if (value < 5) return;
+                            const midAngle = arc.startAngle + (arc.endAngle - arc.startAngle)/2;
+                            const radius = arc.innerRadius + (arc.outerRadius - arc.innerRadius)*0.6;
+                            const x = arc.x + Math.cos(midAngle) * radius;
+                            const y = arc.y + Math.sin(midAngle) * radius;
+                            ctx.save();
+                            ctx.font = 'bold 14px Inter';
+                            ctx.fillStyle = '#ffffff';
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText(`₹${value.toFixed(1)}L`, x, y);
+                            ctx.restore();
+                        });
+                    }
+                }]
+            });
+
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        window.onload = simulate;
+    </script>
+    <script src="script.js"></script>
+</body>
+</html>

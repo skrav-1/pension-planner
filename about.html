@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>About Pension Planning | Retirement Planning Guide India</title>
+
+<link rel="stylesheet" href="style.css">
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+font-family: 'Inter', sans-serif;
+background:#f4f6f8;
+margin:0;
+color:#333;
+}
+
+.section{
+max-width:1000px;
+margin:auto;
+padding:40px 20px;
+}
+
+.card{
+background:white;
+padding:25px;
+margin-bottom:25px;
+border-radius:8px;
+box-shadow:0 3px 8px rgba(0,0,0,0.08);
+}
+
+h1,h2,h3{
+margin-top:0;
+}
+
+ul,ol{
+padding-left:20px;
+}
+
+.btn{
+display:inline-block;
+padding:10px 18px;
+background:#2a7de1;
+color:white;
+text-decoration:none;
+border-radius:5px;
+margin-top:10px;
+}
+
+header{
+background:#1f2937;
+color:white;
+padding:15px 20px;
+}
+
+.navbar{
+display:flex;
+justify-content:space-between;
+align-items:center;
+max-width:1100px;
+margin:auto;
+}
+
+.nav-links{
+list-style:none;
+display:flex;
+gap:20px;
+}
+
+.nav-links a{
+color:white;
+text-decoration:none;
+}
+
+footer{
+text-align:center;
+padding:20px;
+background:#1f2937;
+color:white;
+margin-top:40px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<nav class="navbar">
+
+<div><strong>Pension Planner</strong></div>
+
+<ul class="nav-links">
+<li><a href="index.html">Home</a></li>
+<li><a href="pension.html">Pension Calculator</a></li>
+<li><a href="sip.html">SIP Calculator</a></li>
+<li><a href="swp.html">SWP Calculator</a></li>
+<li><a href="inflation.html">Inflation Calculator</a></li>
+</ul>
+
+<div class="actions">
+<button id="mobileMenuBtn" class="mobile-menu" aria-label="Toggle menu">☰</button>
+<button id="loginBtn" aria-label="Login">Login</button>
+<button id="themeToggle" aria-label="Toggle theme">🌙 Dark</button>
+</div>
+
+</nav>
+
+</header>
+
+<main class="section">
+
+<h1>About Pension Planning</h1>
+
+<div class="card">
+
+<h2>Introduction to Pension Planning</h2>
+
+<p>
+Pension planning is the process of preparing financially for life after retirement. 
+During working years, most individuals rely on salary or business income to support 
+their lifestyle. However, once retirement begins, this regular income stops. 
+To maintain financial independence during retirement, it is important to build 
+a retirement corpus through systematic investments.
+</p>
+
+<p>
+In India, retirement planning has become increasingly important due to rising 
+life expectancy, increasing healthcare costs, and inflation. Individuals who 
+start planning early can build a large retirement fund through the power of 
+compounding and disciplined investing.
+</p>
+
+</div>
+
+
+<div class="card">
+
+<h2>Why Retirement Planning is Important</h2>
+
+<p>Retirement planning provides several long-term financial benefits.</p>
+
+<ul>
+
+<li><b>Financial independence</b> – You do not have to depend on children or relatives.</li>
+
+<li><b>Inflation protection</b> – Investments help money grow faster than rising costs.</li>
+
+<li><b>Healthcare security</b> – Medical expenses usually increase after retirement.</li>
+
+<li><b>Peace of mind</b> – A proper financial plan reduces stress about future expenses.</li>
+
+<li><b>Wealth creation</b> – Smart investments can create assets for future generations.</li>
+
+</ul>
+
+</div>
+
+
+<div class="card">
+
+<h2>Important Factors in Retirement Planning</h2>
+
+<h3>1 Retirement Age</h3>
+
+<p>
+The age at which you retire determines how long you must fund your expenses. 
+Retiring early means your retirement corpus must support a longer period.
+</p>
+
+<h3>2 Life Expectancy</h3>
+
+<p>
+Life expectancy in India is increasing. Retirement planning should ideally 
+consider expenses until age 85 or even 90.
+</p>
+
+<h3>3 Inflation</h3>
+
+<p>
+Inflation reduces purchasing power. If your monthly expense today is ₹40,000, 
+it may become ₹1.7 lakh in 25 years with 6% inflation.
+</p>
+
+<h3>4 Lifestyle Goals</h3>
+
+<p>
+Some retirees prefer simple living while others plan travel, hobbies, or 
+entrepreneurship. Your lifestyle goals affect retirement savings needs.
+</p>
+
+</div>
+
+
+<div class="card">
+
+<h2>Popular Retirement Investment Options in India</h2>
+
+<ul>
+
+<li>
+<b>National Pension System (NPS)</b>  
+Government-backed pension scheme with tax benefits and diversified investments.
+</li>
+
+<li>
+<b>Employee Provident Fund (EPF)</b>  
+Retirement savings plan for salaried employees with employer contribution.
+</li>
+
+<li>
+<b>Public Provident Fund (PPF)</b>  
+Safe long-term investment with tax-free returns and government backing.
+</li>
+
+<li>
+<b>Mutual Funds (SIP)</b>  
+Equity mutual funds help build large wealth over long periods.
+</li>
+
+<li>
+<b>Senior Citizen Savings Scheme</b>  
+Provides stable income for retirees with government support.
+</li>
+
+</ul>
+
+</div>
+
+
+<div class="card">
+
+<h2>Example: Impact of Inflation</h2>
+
+<p>
+Let us assume your monthly expense today is ₹40,000 and inflation is 6%.
+After 25 years, the same lifestyle may require more than ₹1,70,000 per month.
+</p>
+
+<canvas id="inflationChart"></canvas>
+
+</div>
+
+
+<div class="card">
+
+<h2>Example Retirement Corpus Calculation</h2>
+
+<p>Suppose:</p>
+
+<ul>
+
+<li>Current Age: 30</li>
+<li>Retirement Age: 60</li>
+<li>Monthly Expense Today: ₹40,000</li>
+<li>Inflation Rate: 6%</li>
+
+</ul>
+
+<p>
+After adjusting for inflation, your monthly expenses at retirement may become 
+approximately ₹2 lakh per month. To sustain this lifestyle for 25 years of 
+retirement, you may need a retirement corpus of ₹4–5 crore depending on 
+investment returns.
+</p>
+
+</div>
+
+
+<div class="card">
+
+<h2>Simple Strategy for Retirement Planning</h2>
+
+<ol>
+
+<li>Start investing early to benefit from compounding.</li>
+
+<li>Use SIP investments for long-term wealth creation.</li>
+
+<li>Increase investments with salary growth.</li>
+
+<li>Diversify between equity and debt investments.</li>
+
+<li>Review your retirement plan every year.</li>
+
+</ol>
+
+<a class="btn" href="pension.html">Calculate Your Pension</a>
+
+</div>
+
+
+<div class="card">
+
+<h2>Conclusion</h2>
+
+<p>
+Retirement planning is one of the most important financial goals in life. 
+By starting early and investing consistently, individuals can build a 
+strong retirement corpus that provides financial freedom and security.
+</p>
+
+<p>
+Use the calculators available on this website to estimate your retirement 
+needs and build a smart pension strategy.
+</p>
+
+</div>
+
+</main>
+
+
+<footer>
+
+© 2026 Pension Planner — Built for India
+
+</footer>
+
+
+<script>
+
+const ctx = document.getElementById('inflationChart');
+
+new Chart(ctx, {
+
+type: 'line',
+
+data: {
+
+labels: ["Today","5Y","10Y","15Y","20Y","25Y"],
+
+datasets: [{
+
+label: "Monthly Expense Growth (₹)",
+
+data: [40000,53500,71700,96000,128000,170000],
+
+borderWidth:3
+
+}]
+
+},
+
+options: {
+
+responsive:true,
+
+plugins:{
+legend:{display:true}
+}
+
+}
+
+});
+
+</script>
+
+<script src="script.js"></script>
+
+</body>
+</html>

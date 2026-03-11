@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Inflation Calculator — Pension Planner</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="navbar">
+      <div class="brand">Pension Planner</div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="pension.html">Pension Calculator</a></li>
+        <li><a href="planner.html">Retirement Goal Planner</a></li>
+        <li><a href="sip.html">SIP Calculator</a></li>
+        <li><a href="swp.html">SWP Calculator</a></li>
+        <li><a href="swp%20sim.html">SWP Simulator</a></li>
+        <li><a href="inflation.html" class="active">Inflation Calculator</a></li>
+        <li><a href="about.html">About Pension Planning</a></li>
+      </ul>
+      <div class="actions">
+        <button id="mobileMenuBtn" class="mobile-menu" aria-label="Toggle menu">☰</button>
+        <button id="loginBtn" aria-label="Login">Login</button>
+        <button id="themeToggle" aria-label="Toggle theme">🌙 Dark</button>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <section id="inflation" class="section">
+      <h2>Inflation Impact Calculator</h2>
+      <div class="grid">
+        <form id="inflationForm" class="card form-card">
+          <label>Current Expense (₹) <input type="number" id="infCurrentExpense" value="20000"></label>
+          <label>Inflation Rate (%) <input type="number" id="infRate" value="6"></label>
+          <label>Years <input type="number" id="infYears" value="20"></label>
+          <div class="buttons">
+            <button type="button" id="calcInflation">Calculate</button>
+            <button type="button" id="resetInflation" class="alt">Reset</button>
+          </div>
+        </form>
+        <div class="card result-card" id="inflationResults">
+          <h3>Inflation Results</h3>
+          <div class="metrics">
+            <div><small>Future Monthly Expense</small><div class="big" id="futureExpense">₹0</div></div>
+            <div><small>Factor</small><div class="big" id="inflationFactor">—</div></div>
+          </div>
+          <div class="inflation-table" id="inflationTable"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div>© <span id="year"></span> Pension Planner — Built for India</div>
+    <div class="credits">Images: Unsplash — background and cards by <a href="https://unsplash.com/">Unsplash</a>. Photos by Naus, Taylor, Freestocks. Use under Unsplash license.</div>
+  </footer>
+
+  <!-- inline inflation calculator logic -->
+  <script>
+  // simple formatter (also available in external script)
+  const fmt = v => new Intl.NumberFormat('en-IN', {
+    style: 'currency', currency: 'INR', maximumFractionDigits: 0
+  }).format(v || 0);
+
+  function calculateInflation(){
+    const current = Number(document.getElementById('infCurrentExpense').value);
+    const r = Number(document.getElementById('infRate').value)/100;
+    const years = Number(document.getElementById('infYears').value);
+    const future = current * Math.pow(1 + r, years);
+    document.getElementById('futureExpense').textContent = fmt(Math.round(future));
+    document.getElementById('inflationFactor').textContent = (Math.pow(1+r,years)).toFixed(2) + 'x';
+
+    // build table of yearly expense
+    const tableDiv = document.getElementById('inflationTable'); tableDiv.innerHTML = '';
+    const table = document.createElement('table');
+    const thead = document.createElement('thead');
+    thead.innerHTML = '<tr><th>Year</th><th>Monthly Expense</th></tr>';
+    table.appendChild(thead);
+    const tbody = document.createElement('tbody');
+    for(let y=1; y<=years; y++){
+      const val = current * Math.pow(1+r, y);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td style="text-align:left">${y}</td><td>${fmt(Math.round(val))}</td>`;
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    tableDiv.appendChild(table);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const calcI = document.getElementById('calcInflation');
+    if(calcI) calcI.addEventListener('click', calculateInflation);
+    const resetI = document.getElementById('resetInflation');
+    if(resetI) resetI.addEventListener('click', () => {
+      const form = document.getElementById('inflationForm'); if(form) form.reset();
+      const table = document.getElementById('inflationTable'); if(table) table.innerHTML = '';
+    });
+  });
+  </script>
+
+  <script src="script.js"></script>
+</body>
+</html>

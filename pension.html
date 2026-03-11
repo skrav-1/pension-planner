@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pension Calculator — Pension Planner</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="navbar">
+      <div class="brand">Pension Planner</div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="pension.html" class="active">Pension Calculator</a></li>
+        <li><a href="planner.html">Retirement Goal Planner</a></li>
+        <li><a href="sip.html">SIP Calculator</a></li>
+        <li><a href="swp.html">SWP Calculator</a></li>
+        <li><a href="swp%20sim.html">SWP Simulator</a></li>
+        <li><a href="inflation.html">Inflation Calculator</a></li>
+        <li><a href="about.html">About Pension Planning</a></li>
+      </ul>
+      <div class="actions">
+        <button id="mobileMenuBtn" class="mobile-menu" aria-label="Toggle menu">☰</button>
+        <button id="loginBtn" aria-label="Login">Login</button>
+        <button id="themeToggle" aria-label="Toggle theme">🌙 Dark</button>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <section id="pension" class="section">
+      <h2>Pension / Retirement Calculator</h2>
+      <div class="grid">
+        <form id="pensionForm" class="card form-card">
+          <div class="row">
+            <label>Current Age <input type="number" id="currentAge" min="18" max="100" value="35"></label>
+            <label>Retirement Age <input type="number" id="retirementAge" min="40" max="80" value="65"></label>
+          </div>
+          <div class="row">
+            <label>Life Expectancy <input type="number" id="lifeExpectancy" min="60" max="120" value="85"></label>
+            <label>Current Monthly Expense (₹) <input type="number" id="currentExpense" min="0" value="50000"></label>
+          </div>
+          <div class="row">
+            <label>Expected Inflation Rate (%) <input type="number" id="inflationRate" value="6" step="0.1"><span class="info" data-tip="Estimated annual consumer inflation rate. Use 4-7% for India typical range.">ℹ</span></label>
+            <label>Expected Return Before Retirement (%) <input type="number" id="returnBefore" value="10" step="0.1"><span class="info" data-tip="Expected annual return on your investments pre-retirement (nominal).">ℹ</span></label>
+          </div>
+          <div class="row">
+            <label>Expected Return After Retirement (%) <input type="number" id="returnAfter" value="6" step="0.1"><span class="info" data-tip="Assumed sustainable annual return on your retirement corpus.">ℹ</span></label>
+            <label>Existing Savings (₹) <input type="number" id="existingSavings" value="200000"><span class="info" data-tip="Lump-sum savings already set aside for retirement.">ℹ</span></label>
+          </div>
+          <div class="row">
+            <label>Monthly Investment (SIP ₹) <input type="number" id="monthlySIP" value="10000"><span class="info" data-tip="Amount you invest every month (SIP) before retirement.">ℹ</span></label>
+            <div class="buttons">
+              <button type="button" id="calcPension">Calculate</button>
+              <button type="button" id="resetPension" class="alt">Reset</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="card result-card" id="pensionResults">
+          <h3>Results</h3>
+          <div class="metrics">
+            <div><small>Required Corpus</small><div class="big" id="requiredCorpus">₹0</div></div>
+            <div><small>Projected Monthly Pension</small><div class="big" id="monthlyPension">₹0</div></div>
+            <div><small>Shortfall / Surplus</small><div class="big" id="shortfall">₹0</div></div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="corpusChart" height="220"></canvas>
+          </div>
+          <div class="chart-row">
+            <canvas id="invVsInterestChart" height="160"></canvas>
+            <canvas id="withdrawalChart" height="160"></canvas>
+          </div>
+          <div class="result-actions">
+            <button id="savePension">Save</button>
+            <button id="copyPension" class="alt">Copy Results</button>
+            <button id="downloadPension" class="alt">Download PDF</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div>© <span id="year"></span> Pension Planner — Built for India</div>
+    <div class="credits">Images: Unsplash — background and cards by <a href="https://unsplash.com/">Unsplash</a>. Photos by Naus, Taylor, Freestocks. Use under Unsplash license.</div>
+  </footer>
+  <!-- inline pension calculator logic (so the page works even if external script fails) -->
+  <script>
+  // formatting helper
+  const fmt = v => new Intl.NumberFormat('en-IN', {
+    style:'currency',currency:'INR',maximumFractionDigits:0
+  }).format(v||0);
+
+  function animateValue(el, start, end, duration=800){
+    let startTime=null;
+    const step=(ts)=>{
+      if(!startTime) startTime=ts;
+      const progress=Math.min((ts-startTime)/duration,1);
+      const value=Math.round(start + (end-start)*progress);
+      el.textContent = fmt(value);
+      if(progress<1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function fvLumpSum(pv,r,n){ return pv * Math.pow(1 + r, n); }
+  function fvSeries(pmt,r,m){
+    const rm=r/12;
+    return pmt * ((Math.pow(1+rm,m) -1)/rm) * (1+rm);
+  }
+  function annuityPV(paymentAnnual, r, n){
+    if(r===0) return paymentAnnual * n;
+    return paymentAnnual * (1 - Math.pow(1 + r, -n)) / r;
+  }
+
+  let corpusChart, invVsInterestChart, withdrawalChart;
+  function initCharts(){
+    const ctx1 = document.getElementById('corpusChart').getContext('2d');
+    corpusChart = new Chart(ctx1, { type:'line', data:{labels:[],datasets:[{label:'Corpus',data:[],borderColor:'#0f6efd',fill:true,backgroundColor:'rgba(15,110,253,0.08)'}]}, options:{responsive:true}});
+
+    const ctx2 = document.getElementById('invVsInterestChart').getContext('2d');
+    invVsInterestChart = new Chart(ctx2, { type:'doughnut', data:{labels:['Invested','Interest'],datasets:[{data:[0,0],backgroundColor:['#0f6efd','#0b7a4d']}]}});
+
+    const ctx3 = document.getElementById('withdrawalChart').getContext('2d');
+    withdrawalChart = new Chart(ctx3, { type:'line', data:{labels:[],datasets:[{label:'Balance',data:[],borderColor:'#0b7a4d',fill:true,backgroundColor:'rgba(11,122,77,0.06)'}]}});
+  }
+
+  function calculatePension(){
+    try {
+      const currentAgeEl = document.getElementById('currentAge');
+      const retirementAgeEl = document.getElementById('retirementAge');
+      if(!currentAgeEl || !retirementAgeEl) return;
+      const currentAge = Number(currentAgeEl.value);
+      const retirementAge = Number(retirementAgeEl.value);
+      const lifeExpectancy = Number(document.getElementById('lifeExpectancy').value);
+      const currentExpense = Number(document.getElementById('currentExpense').value);
+      const inflation = Number(document.getElementById('inflationRate').value)/100;
+      const rBefore = Number(document.getElementById('returnBefore').value)/100;
+      const rAfter = Number(document.getElementById('returnAfter').value)/100;
+      const existing = Number(document.getElementById('existingSavings').value);
+      const sip = Number(document.getElementById('monthlySIP').value);
+
+      if(!currentAge || !retirementAge){
+        const el = retirementAgeEl;
+        const span = document.createElement('div'); span.className='error'; span.textContent='Enter valid ages';
+        el.parentNode.appendChild(span);
+        return;
+      }
+      if(retirementAge <= currentAge){
+        const el = retirementAgeEl;
+        const span = document.createElement('div'); span.className='error'; span.textContent='Retirement age must be greater than current age';
+        el.parentNode.appendChild(span);
+        return;
+      }
+
+      const yearsToRetire = retirementAge - currentAge;
+      const yearsOfRetirement = Math.max(1, lifeExpectancy - retirementAge);
+      const expenseAtRetirement = currentExpense * Math.pow(1 + inflation, yearsToRetire);
+      const annualWithdrawal = expenseAtRetirement * 12;
+      const requiredCorpus = annuityPV(annualWithdrawal, rAfter, yearsOfRetirement);
+      const fvExisting = fvLumpSum(existing, rBefore, yearsToRetire);
+      const months = yearsToRetire * 12;
+      const fvSip = fvSeries(sip, rBefore, months);
+      const totalCorpus = fvExisting + fvSip;
+      const annualPayout = (rAfter===0)
+        ? totalCorpus / yearsOfRetirement
+        : totalCorpus * rAfter / (1 - Math.pow(1 + rAfter, -yearsOfRetirement));
+      const monthlyPayout = annualPayout / 12;
+      const shortfall = totalCorpus - requiredCorpus;
+
+      animateValue(document.getElementById('requiredCorpus'), 0, Math.round(requiredCorpus));
+      animateValue(document.getElementById('monthlyPension'), 0, Math.round(monthlyPayout));
+      const shortEl = document.getElementById('shortfall');
+      if(shortEl){
+        if(shortfall < 0){ shortEl.style.color = 'var(--danger)'; animateValue(shortEl,0,Math.abs(Math.round(shortfall))); }
+        else { shortEl.style.color = 'var(--success)'; animateValue(shortEl,0,Math.round(shortfall)); }
+      }
+
+      if(corpusChart){
+        const labels=[]; const balances=[]; let bal=existing;
+        for(let y=1; y<=yearsToRetire; y++){
+          bal = bal*(1+rBefore) + sip*12;
+          labels.push(retirementAge - yearsToRetire + y);
+          balances.push(Math.round(bal));
+        }
+        corpusChart.data.labels = labels;
+        corpusChart.data.datasets[0].data = balances;
+        corpusChart.update();
+      }
+      if(invVsInterestChart){
+        const invested = existing + sip*months;
+        const interest = Math.max(0, Math.round(totalCorpus - invested));
+        invVsInterestChart.data.datasets[0].data = [Math.round(invested), interest];
+        invVsInterestChart.update();
+      }
+      if(withdrawalChart){
+        const wLabels=[]; const wBalances=[]; let bal2 = totalCorpus;
+        for(let y=1; y<=yearsOfRetirement; y++){
+          bal2 = bal2*(1+rAfter) - annualWithdrawal;
+          wLabels.push(retirementAge + y -1);
+          wBalances.push(Math.max(0, Math.round(bal2)));
+        }
+        withdrawalChart.data.labels = wLabels;
+        withdrawalChart.data.datasets[0].data = wBalances;
+        withdrawalChart.update();
+      }
+      localStorage.setItem('pension_last_input', JSON.stringify({
+        currentAge, retirementAge, lifeExpectancy, currentExpense,
+        inflation, rBefore, rAfter, existing, sip
+      }));
+      localStorage.setItem('pension_last_result', JSON.stringify({
+        requiredCorpus:Math.round(requiredCorpus),
+        monthlyPayout:Math.round(monthlyPayout),
+        shortfall:Math.round(shortfall)
+      }));
+    } catch(err){
+      console.error(err);
+      alert('Something went wrong while calculating.');
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', ()=>{
+    initCharts();
+    const last = localStorage.getItem('pension_last_input');
+    if(last){
+      try{
+        const obj = JSON.parse(last);
+        Object.keys(obj).forEach(k=>{ const el=document.getElementById(k); if(el) el.value = obj[k]; });
+      } catch(e){}
+    }
+
+    const calcP = document.getElementById('calcPension');
+    if(calcP){ calcP.addEventListener('click', calculatePension); }
+    const resetP = document.getElementById('resetPension');
+    if(resetP){ resetP.addEventListener('click', ()=>{
+      const form=document.getElementById('pensionForm'); if(form) form.reset();
+      localStorage.removeItem('pension_last_input');
+    }); }
+  });
+  </script>
+
+  <script src="script.js"></script>
+</body>
+</html>
